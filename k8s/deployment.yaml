@@ -1,0 +1,41 @@
+# Deployment: "keep 3 copies (pods) of my container running"
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hello-app
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: hello-app
+  template:
+    metadata:
+      labels:
+        app: hello-app
+    spec:
+      containers:
+        - name: hello-app
+          image: hello-app:v2
+          imagePullPolicy: IfNotPresent   # use the local image, don't pull from Docker Hub
+          ports:
+            - containerPort: 5000
+          env:
+            - name: GREETING
+              value: "Namaste"
+          readinessProbe:                  # send traffic only when this passes
+            httpGet:
+              path: /health
+              port: 5000
+            initialDelaySeconds: 3
+          livenessProbe:                   # restart the container if this fails
+            httpGet:
+              path: /health
+              port: 5000
+            initialDelaySeconds: 10
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 250m
+              memory: 128Mi
